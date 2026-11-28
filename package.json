@@ -1,0 +1,15 @@
+{
+  "name": "testweave-knowledge",
+  "version": "2.4.0",
+  "private": true,
+  "type": "module",
+  "description": "TestWeave 智测知识平台：测试原理、日志诊断、代码知识和 AI 协作",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node tests/test.mjs",
+    "test:compat": "node tests/compat-smoke.mjs",
+    "serve": "python3 start-test-knowledge.py"
+  }
+}

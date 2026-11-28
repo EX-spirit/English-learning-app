@@ -1,49 +1,621 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
-<title>开口说 · 16周出国口语（含 B1–B2 进阶）</title>
-<meta name="description" content="为出国自由交流设计的英语口语训练：16 周 32 个场景、256 句高频表达、分级测评、间隔重复、跟读评分；支持课程包自动更新与 AI 加练，离线可用。">
-<meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121311" media="(prefers-color-scheme: dark)">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="开口说">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" type="image/png" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/app.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https: http://127.0.0.1:* http://localhost:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#17243a">
+  <meta name="description" content="TestWeave 智测知识平台：整机测试原理、日志诊断、软件代码与 AI 协作">
+  <title>TestWeave 智测知识平台</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-<div id="boot" class="boot">
-  <div class="boot-logo">A</div>
-  <p>正在准备今天的句子…</p>
-</div>
-<div id="app" class="app" hidden></div>
+  <div id="protocolWarning" class="boot-warning" hidden>
+    <strong>请通过本地启动器或 HTTPS 地址访问。</strong>
+    <span id="protocolWarningText"></span>
+  </div>
 
-<script src="data/curriculum-1.js"></script>
-<script src="data/curriculum-2.js"></script>
-<script src="data/curriculum-3.js"></script>
-<script src="data/curriculum-4.js"></script>
-<script src="data/curriculum-5.js"></script>
-<script src="data/phrasebook.js"></script>
-<script src="js/core.js"></script>
-<script src="js/speech.js"></script>
-<script src="js/content.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/learn.js"></script>
-<script src="js/level.js"></script>
-<script src="js/ai.js"></script>
-<script src="js/selftest.js"></script>
-<script>
-if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0 && !/[?&]nosw=1/.test(location.search)) {
-  window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').catch(function () {});
-  });
-}
-</script>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./index.html">
+        <img src="./icons/icon.svg" alt="">
+        <span><strong>TestWeave</strong><small>智测知识平台 · 原理 / 日志 / 代码 / AI</small></span>
+      </a>
+      <nav class="top-nav" aria-label="主导航">
+        <button class="active" data-view="analysis">日志分析</button>
+        <button data-view="knowledge">知识库</button>
+        <button data-view="cases">案例库</button>
+        <button data-view="chat">互动问答</button>
+        <button data-view="rules">学习规则</button>
+      </nav>
+      <div class="top-actions">
+        <button class="button ghost small data-safety-entry" id="dataSafetyButton" title="数据、快照与备份"><span class="storage-dot" id="storageStatusDot"></span>数据与备份</button>
+        <button class="button ghost small" id="aiSettingsButton">AI 设置</button>
+        <button class="button secondary small" id="exportPackButton">导出知识包</button>
+        <button class="button primary small" id="importPackButton">导入知识包</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section id="view-analysis" class="view active">
+        <div class="view-heading">
+          <div>
+            <span class="eyebrow">LOG INVESTIGATION</span>
+            <h1>日志分析与人工校准</h1>
+            <p>可分析日志、终端输出、错误报告或带错误码的问题描述。系统会优先给出根因候选、证据链、处理方法与验证标准。</p>
+          </div>
+          <div class="stat-strip">
+            <span><strong id="statArticles">0</strong>原理</span>
+            <span><strong id="statRules">0</strong>规则</span>
+            <span><strong id="statCases">0</strong>案例</span>
+          </div>
+        </div>
+
+        <div class="analysis-grid">
+          <div class="analysis-input-column">
+            <section class="card">
+              <div class="card-heading">
+                <div><span class="section-number">01</span><h2>输入材料</h2></div>
+                <button class="text-button" id="clearSourcesButton">清空</button>
+              </div>
+              <div class="drop-zone" id="logDropZone" tabindex="0" role="button">
+                <span class="drop-symbol">⇩</span>
+                <strong>把日志、错误报告或问题材料拖到这里</strong>
+                <span>支持文本、JSON、XML、CSV、DOCX、XLSX、ZIP、GZ；纯原理和流程文档建议导入知识库</span>
+                <button class="button secondary" id="chooseLogFilesButton" type="button">选择文件</button>
+              </div>
+              <div id="sourceFiles" class="source-files empty-mini">还没有上传文件</div>
+              <div class="paste-block">
+                <div class="subheading">
+                  <strong>也可以直接粘贴日志或问题描述</strong>
+                  <span id="pasteCharCount">0 字符</span>
+                </div>
+                <textarea id="pastedLog" rows="8" placeholder="例如：&#10;2026-11-28 10:42:03 ERROR NET_TIMEOUT device 10.69.75.93 response timeout&#10;连接断开后 MES 上报失败"></textarea>
+              </div>
+              <details class="context-panel" open>
+                <summary>补充设备与版本上下文（可提高规则适用范围判断）</summary>
+                <div class="form-grid context-grid">
+                  <label class="field"><span>设备型号</span><input id="analysisDeviceModel" placeholder="例如 X7-Pro"></label>
+                  <label class="field"><span>工位</span><input id="analysisStation" placeholder="例如 ST-08"></label>
+                  <label class="field"><span>阶段</span><input id="analysisPhase" placeholder="例如 老化 / 终检"></label>
+                  <label class="field"><span>固件版本</span><input id="analysisFirmware" placeholder="例如 1.8.3"></label>
+                  <label class="field span-2"><span>测试程序</span><input id="analysisProgram" placeholder="例如 TPA-2026.11"></label>
+                </div>
+              </details>
+              <div class="ai-analysis-option">
+                <label class="check-line"><input type="checkbox" id="useAiAnalysis" checked> 使用 AI 辅助二次分析</label>
+                <span id="aiStatus">AI 未配置，仅使用本地规则</span>
+              </div>
+              <button class="button primary analyze-button" id="analyzeButton">开始分析</button>
+            </section>
+
+            <section class="card analysis-hints">
+              <div class="card-heading compact">
+                <h2>如何提高判断准确率</h2>
+              </div>
+              <ul>
+                <li>尽量同时提供首次报错、重复报错和最后一次正常日志。</li>
+                <li>保留时间戳、错误码、设备地址、线程、SN、工位和测试项目。</li>
+                <li>人工纠正时写清“最终根因”和“验证方法”，系统会生成试用规则；转正后才参与分析。</li>
+              </ul>
+            </section>
+
+            <section class="card baseline-card">
+              <div class="card-heading compact">
+                <div><span class="section-number">BASE</span><h2>正常日志基线</h2></div>
+                <button class="text-button" id="clearBaselineButton">清空</button>
+              </div>
+              <p class="section-help">上传或粘贴同设备、同工位的正常日志，与本次异常对比新增签名和频率变化。基线不会写入正式案例。</p>
+              <div class="heading-actions baseline-actions">
+                <button class="button secondary small" id="chooseBaselineButton" type="button">选择正常日志</button>
+                <input id="baselineFileInput" type="file" multiple hidden accept=".log,.txt,.json,.xml,.csv,.docx,.xlsx,.zip,.gz">
+              </div>
+              <div id="baselineSources" class="source-files empty-mini">尚未选择正常日志</div>
+              <textarea id="baselineLog" rows="4" placeholder="也可以粘贴一段正常日志"></textarea>
+              <button class="button secondary baseline-run" id="analyzeBaselineButton" type="button">对比正常基线</button>
+            </section>
+          </div>
+
+          <div class="analysis-output-column">
+            <section class="card result-card" id="analysisResultCard">
+              <div class="empty-result" id="analysisEmpty">
+                <span>◎</span>
+                <strong>等待分析</strong>
+                <p>分析结果会在这里显示错误签名、可能原因、证据链和建议检查步骤。</p>
+              </div>
+              <div id="analysisResult" hidden></div>
+            </section>
+
+            <section class="card baseline-result-card">
+              <div class="card-heading compact">
+                <div><span class="section-number">DIFF</span><h2>基线差异</h2></div>
+                <span>新增 / 上升 / 下降 / 消失</span>
+              </div>
+              <div id="baselineResult" class="baseline-result">
+                <div class="empty-mini">上传正常日志后，可查看新增签名、频率上升、下降与消失签名。</div>
+              </div>
+            </section>
+
+            <section class="card feedback-card" id="feedbackCard" hidden>
+              <div class="card-heading">
+                <div><span class="section-number">02</span><h2>人工判断与纠错</h2></div>
+                <span class="learning-chip">规则默认试用，转正后才生效</span>
+              </div>
+              <div class="feedback-grid">
+                <label class="field">
+                  <span>对应错误签名</span>
+                  <select id="feedbackSignature"></select>
+                </label>
+                <label class="field">
+                  <span>人工结论</span>
+                  <select id="feedbackDecision">
+                    <option value="confirm">确认 / 修正根因</option>
+                    <option value="false_positive">这是误报或非故障</option>
+                  </select>
+                </label>
+                <label class="field span-2">
+                  <span>最终根因</span>
+                  <textarea id="feedbackCause" rows="2" placeholder="例如：夹具转接板 24V 供电端子松动"></textarea>
+                </label>
+                <label class="field span-2">
+                  <span>处理方法 / 验证结果</span>
+                  <textarea id="feedbackSolution" rows="2" placeholder="例如：重新压接端子，复测 20 次无掉电"></textarea>
+                </label>
+                <label class="field span-2">
+                  <span>标签（逗号分隔）</span>
+                  <input id="feedbackTags" placeholder="供电,通讯,治具">
+                </label>
+                <label class="field">
+                  <span>学习匹配方式</span>
+                  <select id="feedbackMatchType">
+                    <option value="contains">包含文字</option>
+                    <option value="exact">完全匹配</option>
+                    <option value="regex">正则表达式</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>触发模式</span>
+                  <input id="feedbackPattern" placeholder="错误码或特征文字">
+                </label>
+                <label class="field span-2">
+                  <span>排除条件 / 负向模式（每行一个，可选）</span>
+                  <textarea id="feedbackNegativePatterns" rows="2" placeholder="例如：expected reconnect notice"></textarea>
+                </label>
+              </div>
+              <details class="context-panel">
+                <summary>规则适用范围（留空表示全部场景）</summary>
+                <div class="form-grid context-grid">
+                  <label class="field"><span>设备型号</span><input id="ruleScopeDeviceModel"></label>
+                  <label class="field"><span>工位</span><input id="ruleScopeStation"></label>
+                  <label class="field"><span>阶段</span><input id="ruleScopePhase"></label>
+                  <label class="field"><span>固件</span><input id="ruleScopeFirmware"></label>
+                  <label class="field"><span>测试程序</span><input id="ruleScopeProgram"></label>
+                </div>
+              </details>
+              <div class="feedback-actions">
+                <label class="check-line"><input type="checkbox" id="learnRuleCheckbox" checked> 保存为学习规则</label>
+                <button class="button primary" id="saveFeedbackButton">保存人工结论（不自动入案例）</button>
+              </div>
+              <div class="case-promotion-panel">
+                <div class="safety-section-heading tight">
+                  <div><span class="eyebrow">PROMOTE TO CASE</span><h3>正式案例归档</h3></div>
+                  <span id="casePromotionState">分析记录默认留在“分析历史”，不会自动进入正式案例库。</span>
+                </div>
+                <div class="form-grid">
+                  <label class="field"><span>案例状态</span>
+                    <select id="caseStatus">
+                      <option value="verification">待验证</option>
+                      <option value="resolved">已解决</option>
+                      <option value="unresolved">未解决</option>
+                      <option value="observation">观察复发</option>
+                      <option value="false_positive">误报 / 非故障</option>
+                    </select>
+                  </label>
+                  <label class="field"><span>处理人</span><input id="caseHandler" placeholder="姓名 / 岗位"></label>
+                  <label class="field"><span>复发次数</span><input id="caseRecurrence" type="number" min="0" step="1" value="0"></label>
+                  <label class="field span-2"><span>复测证据 / 验证结果</span><textarea id="caseVerification" rows="2" placeholder="例如：连续复测 20 次，NET_TIMEOUT 为 0，MES 上报正常"></textarea></label>
+                </div>
+                <button class="button primary" id="promoteCaseButton" type="button">升级为正式案例</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-knowledge" class="view">
+        <div class="view-heading">
+          <div>
+            <span class="eyebrow">KNOWLEDGE LIBRARY</span>
+            <h1>知识与代码资产库</h1>
+            <p>按原理、诊断、网络、电气、机械和软件代码分类管理。分类视图会随导入内容自动更新。</p>
+          </div>
+          <div class="heading-actions">
+            <button class="button ghost" id="knowledgeAiSettingsButton">AI 设置</button>
+            <button class="button secondary" id="importCodeFolderButton">导入代码文件夹</button>
+            <button class="button secondary" id="importKnowledgeButton">导入知识文件</button>
+            <button class="button primary" id="newArticleButton">＋ 新建文章</button>
+          </div>
+        </div>
+        <section class="category-overview">
+          <div class="category-overview-heading">
+            <div>
+              <span class="eyebrow">DOMAINS</span>
+              <h2>按知识领域浏览</h2>
+            </div>
+            <span>点击分类即可筛选，下方搜索和状态仍可叠加使用</span>
+          </div>
+          <div id="knowledgeCategorySummary" class="category-summary" aria-label="知识分类"></div>
+        </section>
+        <div class="library-toolbar card">
+          <input id="knowledgeSearch" placeholder="搜索标题、正文、标签、故障现象">
+          <select id="knowledgeCategory">
+            <option value="">全部分类</option>
+            <option value="整机原理">整机原理</option>
+            <option value="测试原理">测试原理</option>
+            <option value="日志诊断">日志诊断</option>
+            <option value="通信与网络">通信与网络</option>
+            <option value="电气与安全">电气与安全</option>
+            <option value="机械与传感器">机械与传感器</option>
+            <option value="软件代码">软件代码</option>
+            <option value="其他">其他</option>
+          </select>
+          <select id="knowledgeStatusFilter">
+            <option value="">全部状态</option>
+            <option value="draft">草稿</option>
+            <option value="review">待审核</option>
+            <option value="pending">草稿 / 待审核</option>
+            <option value="approved">已批准</option>
+            <option value="archived">已归档</option>
+            <option value="overdue">复审逾期</option>
+          </select>
+          <select id="knowledgeSort" aria-label="知识排序">
+            <option value="updated-desc">最近更新</option>
+            <option value="updated-asc">最早更新</option>
+            <option value="title-asc">标题排序</option>
+            <option value="category-asc">按分类排序</option>
+          </select>
+          <span id="knowledgeCount">0 篇</span>
+        </div>
+        <div id="knowledgeHealth" class="knowledge-health"></div>
+        <section id="knowledgeInboxPanel" class="card knowledge-inbox-panel"></section>
+        <div class="knowledge-result-heading">
+          <div><span id="knowledgeResultEyebrow">ALL ASSETS</span><h2 id="knowledgeResultLabel">全部知识</h2></div>
+          <span id="knowledgeFilterSummary">显示全部知识资产</span>
+        </div>
+        <details class="card code-import-card code-import-details">
+          <summary class="card-heading compact">
+            <div><span class="section-number">CODE</span><h2>软件代码知识库</h2></div>
+            <span class="code-import-hint">展开导入与分析</span>
+          </summary>
+          <div class="code-import-content">
+            <div class="code-import-actions">
+              <span>导入项目文件夹、源码文件或项目 ZIP，静态分析不会执行代码。</span>
+              <div class="heading-actions">
+                <button class="text-button" id="importCodeFilesButton">选择源码文件</button>
+                <button class="text-button" id="clearCodeAnalysisButton" hidden>清空代码分析</button>
+              </div>
+            </div>
+          <div id="codeDropZone" class="code-drop-zone">
+            <span>⌘</span>
+            <strong>把项目文件夹或源码文件拖到这里</strong>
+            <p>支持文件夹或项目 ZIP · 静态分析，不执行代码 · 自动忽略 .git、node_modules、构建目录</p>
+            <button class="button secondary" id="chooseCodeFolderButton" type="button">选择整个文件夹</button>
+          </div>
+          <div id="codeAnalysisPanel" class="code-analysis-panel" hidden></div>
+          </div>
+        </details>
+        <div id="knowledgeList" class="knowledge-grid"></div>
+      </section>
+
+      <section id="view-cases" class="view case-library-view">
+        <div class="view-heading">
+          <div>
+            <span class="eyebrow">CASE MEMORY</span>
+            <h1>日志案例库</h1>
+            <p>每次分析、机器判断和人工最终结论都会留档，方便按错误码、现象和标签复盘。</p>
+          </div>
+          <div class="case-library-tools">
+            <span id="caseCount">0 个案例</span>
+            <input id="caseSearch" class="inline-search" placeholder="搜索案例、根因、标签">
+            <select id="caseStatusFilter" aria-label="案例状态筛选">
+              <option value="">全部状态</option>
+              <option value="verification">待验证</option>
+              <option value="resolved">已解决</option>
+              <option value="unresolved">未解决</option>
+              <option value="observation">观察复发</option>
+              <option value="false_positive">误报 / 非故障</option>
+            </select>
+          </div>
+        </div>
+        <div id="caseLibraryTabs" class="case-library-tabs" role="tablist">
+          <button class="active" data-case-mode="formal" role="tab">正式案例</button>
+          <button data-case-mode="history" role="tab">分析历史</button>
+        </div>
+        <div id="caseList" class="case-list"></div>
+      </section>
+
+      <section id="view-rules" class="view">
+        <div class="view-heading">
+          <div>
+            <span class="eyebrow">LEARNED RULES</span>
+            <h1>学习规则</h1>
+            <p>新规则默认“试用”，只记录命中证据，不改变诊断；人工转正后才生效。停用规则需填写原因并保留审计记录。</p>
+          </div>
+          <div class="stat-strip">
+            <span><strong id="enabledRuleCount">0</strong>启用规则</span>
+            <span><strong id="falsePositiveRuleCount">0</strong>误报规则</span>
+          </div>
+          <div class="heading-actions">
+            <button class="button secondary" id="exportFineTuneButton">导出微调数据</button>
+          </div>
+        </div>
+        <section class="card knowledge-gap-panel" id="knowledgeGapPanel"></section>
+        <div id="ruleList" class="rule-list"></div>
+        <div class="view-heading memory-heading">
+          <div>
+            <span class="eyebrow">QA MEMORY</span>
+            <h2>AI 问答纠错记忆</h2>
+            <p>人工纠正过的问答会作为后续 RAG 检索材料，优先于普通文档片段。</p>
+          </div>
+        </div>
+        <div id="memoryList" class="rule-list"></div>
+      </section>
+
+      <section id="view-chat" class="view">
+        <div class="view-heading">
+          <div>
+            <span class="eyebrow">INTERACTIVE DIAGNOSIS</span>
+            <h1>互动问答与共同纠错</h1>
+            <p>结合原理知识、历史案例、人工规则和当前日志上下文连续追问；好答案可沉淀，错误答案可纠正。</p>
+          </div>
+          <div class="heading-actions">
+            <button class="button secondary" id="chatNewConversationButton">＋ 新对话</button>
+            <button class="button primary" id="chatAiSettingsButton">AI 设置</button>
+          </div>
+        </div>
+        <div class="chat-layout">
+          <aside class="card conversation-sidebar">
+            <div class="card-heading compact"><h2>对话记录</h2><span id="conversationCount">0</span></div>
+            <div id="conversationList" class="conversation-list"></div>
+          </aside>
+          <section class="card chat-panel">
+            <div class="chat-context-bar">
+              <span id="chatAiStatus">AI 未配置</span>
+              <button class="text-button" id="clearChatContextButton" hidden>清除分析上下文</button>
+            </div>
+            <div id="chatContextNotice" class="chat-context-notice" hidden></div>
+            <div id="chatMessages" class="chat-messages">
+              <div class="chat-welcome">
+                <span>AI</span>
+                <h2>可以直接问测试原理或日志问题</h2>
+                <p>例如：“编码器正反向差值变大可能是什么原因？”“结合当前日志下一步应该测什么？”</p>
+                <div class="quick-prompts" id="quickPrompts">
+                  <button data-prompt="解释这个错误最可能的根因，并给出验证顺序">解释根因并验证</button>
+                  <button data-prompt="结合知识库，列出还需要补充哪些现场信息">还需要哪些信息</button>
+                  <button data-prompt="根据现有证据，设计一个最小复现实验">设计复现实验</button>
+                  <button data-prompt="区分根因、连带错误和误报">区分根因与误报</button>
+                </div>
+              </div>
+            </div>
+            <form class="chat-composer" id="chatForm">
+              <textarea id="chatInput" rows="3" placeholder="输入问题；Enter 发送，Shift+Enter 换行"></textarea>
+              <button class="button primary" id="chatSendButton" type="submit">发送</button>
+            </form>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <nav class="mobile-nav" aria-label="手机导航">
+      <button class="active" data-view="analysis">分析</button>
+      <button data-view="knowledge">知识</button>
+      <button data-view="cases">案例</button>
+      <button data-view="chat">问答</button>
+      <button data-view="rules">规则</button>
+    </nav>
+  </div>
+
+  <dialog id="aiSettingsDialog" class="modal">
+    <form method="dialog" class="modal-shell">
+      <div class="modal-header">
+        <div><span class="eyebrow">AI CONNECTION</span><h2>AI 大模型设置</h2></div>
+        <button class="icon-button" value="cancel" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="ai-warning">
+          <strong>数据处理提示</strong>
+          <span>只有勾选“允许发送材料”并且主动分析或导入时，系统才会向配置的代理发送必要的日志片段和知识文本。上游模型 API Key 必须放在服务端代理中，不能填写在网页里；网页端只填代理访问令牌。</span>
+        </div>
+        <div class="form-grid">
+          <label class="check-line span-2"><input type="checkbox" id="aiEnabled"> 启用 AI 增强</label>
+          <label class="check-line span-2"><input type="checkbox" id="aiConsent"> 我确认允许把当前分析材料发送到所配置的 AI 端点</label>
+          <label class="check-line span-2"><input type="checkbox" id="aiRedactSensitive" checked> 发送前自动脱敏私钥、API Key、Bearer Token 和密码</label>
+          <label class="field span-2">
+            <span>OpenAI 兼容 Chat Completions 地址</span>
+            <input id="aiEndpoint" placeholder="https://你的代理.example.workers.dev">
+          </label>
+          <label class="field"><span>模型名称</span><input id="aiModel" placeholder="例如 gpt-4.1-mini / qwen-plus / deepseek-chat"></label>
+          <label class="field"><span>代理访问令牌（可选，不是上游 API Key）</span><input id="aiKey" type="password" autocomplete="off"></label>
+          <label class="field"><span>Temperature</span><input id="aiTemperature" type="number" min="0" max="1" step="0.1" value="0.1"></label>
+          <div class="field"><span>本机 Ollama 示例</span><code>http://127.0.0.1:11434/v1/chat/completions</code></div>
+        </div>
+        <p id="aiSettingsStatus" class="dialog-note">AI 默认关闭。配置只保存在当前浏览器。</p>
+      </div>
+      <div class="modal-footer">
+        <button class="button secondary" id="testAIConnectionButton" type="button">测试连接</button>
+        <div></div>
+        <button class="button ghost" value="cancel">取消</button>
+        <button class="button primary" id="saveAISettingsButton" type="button">保存设置</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="articleDialog" class="modal">
+    <form method="dialog" class="modal-shell">
+      <div class="modal-header">
+        <div><span class="eyebrow">KNOWLEDGE EDITOR</span><h2 id="articleDialogTitle">新建知识文章</h2></div>
+        <button class="icon-button" value="cancel" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="articleInboxNotice" class="safety-warning" hidden></div>
+        <div class="form-grid">
+          <label class="field span-2"><span>标题</span><input id="articleTitle" required></label>
+          <label class="field"><span>分类</span>
+            <input id="articleCategory" list="articleCategoryOptions" placeholder="选择或输入自定义分类">
+            <datalist id="articleCategoryOptions"></datalist>
+          </label>
+          <label class="field"><span>标签（逗号分隔）</span><input id="articleTags"></label>
+          <label class="field"><span>知识状态</span>
+            <select id="articleStatus">
+              <option value="draft">草稿</option>
+              <option value="review">待审核</option>
+              <option value="approved">已批准</option>
+              <option value="archived">已归档</option>
+            </select>
+          </label>
+          <label class="field"><span>复审日期</span><input id="articleReviewDueAt" type="date"></label>
+          <label class="field"><span>负责人</span><input id="articleOwner" placeholder="姓名 / 岗位"></label>
+          <label class="field"><span>审核人</span><input id="articleReviewer" placeholder="姓名 / 岗位"></label>
+          <details class="context-panel span-2">
+            <summary>可选：套用结构化知识模板</summary>
+            <div class="form-grid context-grid">
+              <label class="field span-2"><span>适用范围</span><input id="articleScope" placeholder="设备型号 / 工位 / 版本"></label>
+              <label class="field span-2"><span>前置条件</span><textarea id="articlePrerequisites" rows="2"></textarea></label>
+              <label class="field span-2"><span>原理</span><textarea id="articlePrinciple" rows="2"></textarea></label>
+              <label class="field span-2"><span>异常判据</span><textarea id="articleCriteria" rows="2"></textarea></label>
+              <label class="field span-2"><span>检查步骤</span><textarea id="articleSteps" rows="3"></textarea></label>
+              <label class="field span-2"><span>安全注意</span><textarea id="articleSafety" rows="2"></textarea></label>
+              <label class="field span-2"><span>验证标准</span><textarea id="articleVerification" rows="2"></textarea></label>
+              <label class="field span-2"><span>资料来源</span><textarea id="articleSources" rows="2"></textarea></label>
+            </div>
+            <button class="button secondary small" id="applyArticleTemplateButton" type="button">按结构生成正文</button>
+          </details>
+          <label class="field span-2"><span>正文</span><textarea id="articleContent" rows="18" required></textarea></label>
+          <details id="articleRawDetails" class="context-panel span-2" hidden>
+            <summary>原文对照（只读）</summary>
+            <textarea id="articleRawContent" rows="12" readonly></textarea>
+          </details>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="button ghost" id="deleteArticleButton" type="button" hidden>删除文章</button>
+        <button class="button secondary" id="articleHistoryButton" type="button" hidden>版本历史</button>
+        <div></div>
+        <button class="button ghost" value="cancel">取消</button>
+        <button class="button primary" value="save" id="saveArticleButton">保存文章</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="articleHistoryDialog" class="modal">
+    <div class="modal-shell">
+      <div class="modal-header">
+        <div><span class="eyebrow">PAGE HISTORY</span><h2>文章版本历史</h2></div>
+        <button class="icon-button" id="closeArticleHistoryButton" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body" id="articleHistoryList"></div>
+    </div>
+  </dialog>
+
+  <dialog id="caseDialog" class="modal modal-wide">
+    <div class="modal-shell wide">
+      <div class="modal-header">
+        <div><span class="eyebrow">CASE DETAIL</span><h2>案例详情</h2></div>
+        <button class="icon-button" id="closeCaseDialogButton" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body" id="caseDetail"></div>
+    </div>
+  </dialog>
+
+  <dialog id="chatCorrectionDialog" class="modal">
+    <form method="dialog" class="modal-shell">
+      <div class="modal-header">
+        <div><span class="eyebrow">CORRECT THE AI</span><h2>纠正 AI 回答并学习</h2></div>
+        <button class="icon-button" value="cancel" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="case-detail-box">
+          <h3>你的问题</h3>
+          <p id="correctionQuestion"></p>
+        </div>
+        <label class="field correction-field">
+          <span>正确回答 / 人工最终判断</span>
+          <textarea id="correctionAnswer" rows="10" required></textarea>
+        </label>
+        <label class="field correction-field">
+          <span>标签（逗号分隔）</span>
+          <input id="correctionTags" placeholder="通信,编码器,治具">
+        </label>
+        <label class="check-line"><input type="checkbox" id="correctionSaveArticle" checked> 同时整理成一篇文章</label>
+      </div>
+      <div class="modal-footer">
+        <div></div>
+        <button class="button ghost" value="cancel">取消</button>
+        <button class="button primary" id="saveChatCorrectionButton" type="button">保存纠正并学习</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dataSafetyDialog" class="modal modal-wide">
+    <div class="modal-shell wide">
+      <div class="modal-header">
+        <div><span class="eyebrow">LOCAL DATA SAFETY</span><h2>数据与备份中心</h2></div>
+        <button class="icon-button" id="closeDataSafetyButton" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body" id="dataSafetyBody"></div>
+      <div class="modal-footer data-safety-footer">
+        <span id="dataSafetyFooterNote">核心快照保存在本浏览器；完整附件需下载知识包。</span>
+        <div class="heading-actions">
+          <button class="button secondary" id="cleanupAssetsButton" type="button">清理未引用附件</button>
+          <button class="button secondary" id="createSnapshotButton" type="button">立即创建快照</button>
+          <button class="button primary" id="downloadFullBackupButton" type="button">下载完整知识包</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="importPreviewDialog" class="modal">
+    <div class="modal-shell">
+      <div class="modal-header">
+        <div><span class="eyebrow">PACK PREVIEW</span><h2>导入知识包预览</h2></div>
+        <button class="icon-button" id="closeImportPreviewButton" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body" id="importPreviewBody"></div>
+      <div class="modal-footer">
+        <span class="dialog-note">导入前会自动创建核心快照；写入过程使用单个事务。</span>
+        <div></div>
+        <button class="button ghost" id="cancelImportButton" type="button">取消</button>
+        <button class="button secondary" id="importMergeButton" type="button" disabled>仅新增</button>
+        <button class="button primary" id="importOverwriteButton" type="button" disabled>覆盖同 ID</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="articleDiffDialog" class="modal modal-wide">
+    <div class="modal-shell wide">
+      <div class="modal-header">
+        <div><span class="eyebrow">VERSION DIFF</span><h2>文章版本差异</h2></div>
+        <button class="icon-button" id="closeArticleDiffButton" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body" id="articleDiffBody"></div>
+      <div class="modal-footer">
+        <span class="dialog-note" id="articleDiffSummary"></span>
+        <div></div>
+        <button class="button primary" id="closeArticleDiffFooterButton" type="button">关闭</button>
+      </div>
+    </div>
+  </dialog>
+
+  <input id="logFileInput" type="file" multiple hidden>
+  <input id="knowledgeFileInput" type="file" multiple hidden>
+  <input id="codeFolderInput" type="file" webkitdirectory directory multiple hidden>
+  <input id="codeFileInput" type="file" multiple hidden>
+  <input id="packFileInput" type="file" accept=".tkp,.zip" hidden>
+  <div id="toastRegion" class="toast-region" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
 </body>
 </html>

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=TestWeave 智测知识平台
+Comment=启动测试原理、日志诊断、代码与 AI 知识平台
+Exec=python3 /home/hesai/test-knowledge-studio/start-test-knowledge.py
+Path=/home/hesai/test-knowledge-studio
+Icon=/home/hesai/test-knowledge-studio/icons/icon-512.png
+Terminal=true
+Categories=Office;
+StartupNotify=true

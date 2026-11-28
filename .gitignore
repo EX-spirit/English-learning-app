@@ -1,0 +1,11 @@
+.DS_Store
+Thumbs.db
+node_modules/
+coverage/
+*.log
+__pycache__/
+*.pyc
+proxy/wrangler.toml
+proxy/.dev.vars
+proxy/.env
+proxy/.wrangler/
