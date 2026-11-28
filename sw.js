@@ -1,82 +1,98 @@
-const CACHE_NAME = "testweave-knowledge-v8";
-const APP_SHELL = [
-  "./",
-  "./index.html",
-  "./styles.css",
-  "./manifest.webmanifest",
-  "./icons/icon.svg",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./js/app.js",
-  "./js/ai.js",
-  "./js/analysis-client.js",
-  "./js/analyzer.js",
-  "./js/asset-references.js",
-  "./js/code-analyzer.js",
-  "./js/db.js",
-  "./js/diff.js",
-  "./js/knowledge-categories.js",
-  "./js/limits.js",
-  "./js/log-baseline.js",
-  "./js/log-worker.js",
-  "./js/parser.js",
-  "./js/retrieval.js",
-  "./js/rules.js",
-  "./js/seed.js",
-  "./js/storage.js",
-  "./js/zip.js",
+/* 开口说 SpeakTrip —— Service Worker
+ * 策略：应用外壳预缓存；导航请求网络优先、断网回退；静态资源缓存优先并后台更新。
+ * 更新内容后把 CACHE 版本号 +1，用户下次打开即更新。
+ */
+var CACHE = 'speaktrip-v2';
+var CORE = [
+  './',
+  './index.html',
+  './css/app.css',
+  './js/core.js',
+  './js/speech.js',
+  './js/selftest.js',
+  './js/ui.js',
+  './js/learn.js',
+  './data/curriculum-1.js',
+  './data/curriculum-2.js',
+  './data/curriculum-3.js',
+  './data/curriculum-4.js',
+  './data/phrasebook.js',
+  './content/manifest.json',
+  './manifest.webmanifest',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/apple-touch-icon.png',
+  './icons/favicon-32.png'
 ];
 
-self.addEventListener("install", (event) => {
+self.addEventListener('install', function (event) {
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting()),
+    caches.open(CACHE).then(function (cache) {
+      return Promise.all(CORE.map(function (url) {
+        return cache.add(new Request(url, { cache: 'reload' })).catch(function () { /* 单个资源失败不阻塞安装 */ });
+      }));
+    }).then(function () { return self.skipWaiting(); })
   );
 });
 
-self.addEventListener("activate", (event) => {
+self.addEventListener('activate', function (event) {
   event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim()),
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+    }).then(function () { return self.clients.claim(); })
   );
 });
 
-async function networkFirst(request) {
-  const cache = await caches.open(CACHE_NAME);
-  try {
-    const response = await fetch(request);
-    if (response && response.status === 200 && !response.headers.has("Content-Range")) {
-      await cache.put(request, response.clone());
-    }
-    return response;
-  } catch (error) {
-    const cached = await cache.match(request, { ignoreSearch: request.mode === "navigate" });
-    if (cached) return cached;
-    if (request.mode === "navigate") {
-      const shell = await cache.match("./index.html");
-      if (shell) return shell;
-    }
-    throw error;
-  }
-}
+self.addEventListener('fetch', function (event) {
+  var req = event.request;
+  if (req.method !== 'GET') return;
+  var url;
+  try { url = new URL(req.url); } catch (e) { return; }
+  if (url.origin !== self.location.origin) return;
 
-async function cacheFirst(request) {
-  const cached = await caches.match(request);
-  if (cached) return cached;
-  const response = await fetch(request);
-  if (response && response.status === 200 && !response.headers.has("Content-Range")) {
-    const cache = await caches.open(CACHE_NAME);
-    await cache.put(request, response.clone());
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req).then(function (res) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put('./index.html', copy); });
+        return res;
+      }).catch(function () {
+        return caches.match('./index.html').then(function (hit) {
+          return hit || new Response('离线中，且没有缓存页面。', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+        });
+      })
+    );
+    return;
   }
-  return response;
-}
 
-self.addEventListener("fetch", (event) => {
-  const request = event.request;
-  if (request.method !== "GET" || !request.url.startsWith(`${self.location.origin}/`)) return;
-  const isDocument = request.mode === "navigate" || request.destination === "document";
-  const isRuntimeAsset = ["script", "style", "manifest", "worker"].includes(request.destination);
-  event.respondWith(isDocument || isRuntimeAsset ? networkFirst(request) : cacheFirst(request));
+  // 课程包：网络优先，断网回退缓存
+  if (/\/content\//.test(url.pathname)) {
+    event.respondWith(
+      fetch(req).then(function (res) {
+        if (res && res.status === 200) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (c) { c.put(req, copy); });
+        }
+        return res;
+      }).catch(function () {
+        return caches.match(req).then(function (hit) {
+          return hit || new Response('{"version":0}', { headers: { 'Content-Type': 'application/json' } });
+        });
+      })
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(req).then(function (hit) {
+      var network = fetch(req).then(function (res) {
+        if (res && res.status === 200) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (c) { c.put(req, copy); });
+        }
+        return res;
+      }).catch(function () { return hit; });
+      return hit || network;
+    })
+  );
 });
