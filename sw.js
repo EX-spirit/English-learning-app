@@ -2,21 +2,28 @@
  * 策略：应用外壳预缓存；导航请求网络优先、断网回退；静态资源缓存优先并后台更新。
  * 更新内容后把 CACHE 版本号 +1，用户下次打开即更新。
  */
-var CACHE = 'speaktrip-v2';
+var CACHE = 'speaktrip-v6';
 var CORE = [
   './',
   './index.html',
   './css/app.css',
   './js/core.js',
   './js/speech.js',
+  './js/content.js',
   './js/selftest.js',
   './js/ui.js',
   './js/learn.js',
+  './js/level.js',
+  './js/ai.js',
+  './js/challenge.js',
   './data/curriculum-1.js',
   './data/curriculum-2.js',
   './data/curriculum-3.js',
   './data/curriculum-4.js',
+  './data/curriculum-5.js',
+  './data/curriculum-6.js',
   './data/phrasebook.js',
+  './data/unit-notes.js',
   './content/manifest.json',
   './manifest.webmanifest',
   './icons/icon-192.png',
